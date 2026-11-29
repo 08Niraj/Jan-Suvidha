@@ -150,7 +150,7 @@ export default function VoiceRecorder({
       return;
     }
 
-    if (!SpeechRecognition || useAudioFallback) {
+    if (!SpeechRecognition || useAudioFallback || language === 'unknown') {
       startMediaRecorder();
       return;
     }
