@@ -1,0 +1,66 @@
+
+services:
+
+  # MongoDB Database
+  mongo:
+    image: mongo:7
+    container_name: jansuno-mongo
+    restart: unless-stopped
+
+    volumes:
+      - mongo_data:/data/db
+
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  # Node.js Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+
+    container_name: jansuno-backend
+    restart: unless-stopped
+
+    env_file:
+      - ./backend/.env
+
+    environment:
+      PORT: 5000
+      NODE_ENV: production
+      MONGO_URI: mongodb://mongo:27017/jansuno
+
+    ports:
+      - "5000:5000"
+
+    volumes:
+      - jansuno_uploads:/app/uploads
+
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    container_name: jansuno-frontend
+    restart: unless-stopped
+
+    ports:
+      - "5173:80"
+
+    depends_on:
+      - backend
+
+
+volumes:
+  mongo_data:
+  jansuno_uploads:

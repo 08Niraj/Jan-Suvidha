@@ -1,77 +1,103 @@
 # JanSuno – AI-Powered Civic Complaint Management Platform
 
-JanSuno is a responsive, JavaScript-only civic complaint reporting and tracking web application built with React, Vite, Tailwind CSS, Node.js, Express, and MongoDB.
+## Project Overview
 
-## Features
+JanSuno is a full-stack civic complaint reporting and tracking web application built with **JavaScript** (React, Vite, Tailwind CSS, Node.js, Express, and MongoDB).
 
-- **Citizen Portal (Mobile-First):**
-  - Voice-first complaint description using browser SpeechRecognition (with text fallback)
-  - Camera capture using `MediaDevices.getUserMedia` with voice commands (`"Open camera"`, `"Take photo"`) and file upload fallback
-  - Automatic GPS location capture via Geolocation API
-  - AI-assisted image categorisation (configurable Vision API, with manual category fallback)
-  - Automatic routing to the appropriate municipal department
-  - Conversational Status Assistant ("Ask JanSuno") backed by live MongoDB data and text-to-speech
+- **Citizens** can report local civic issues (potholes, garbage, drainage, streetlights, water leakage, illegal banners, etc.) using multilingual voice input, camera capture, and GPS location. Captured photos are analysed by Vision AI (Groq `qwen/qwen3.8-27b` with manual fallback), automatically routed to the appropriate municipal department, and trackable through a voice/text Status Assistant powered by Sarvam AI and Groq.
+- **Corporation Staff** can log in to a department-scoped dashboard to view assigned complaints, filter by status/category/date, inspect photo evidence and GPS coordinates, and update complaint statuses with explanations and full audit history.
+- **UI Languages:** Supports instant switching between **English**, **Hindi (हिन्दी)**, and **Marathi (मराठी)**.
 
-- **Corporation Staff Dashboard (Desktop-Friendly):**
-  - Department-scoped complaint statistics and filtering (status, category, date range)
-  - Detailed complaint view with photo evidence, citizen contact, GPS coordinates, and AI summary
-  - Status updates (`PENDING_VERIFICATION`, `IN_PROCESS`, `RESOLVED`, `REJECTED`) with mandatory explanations for resolved/rejected cases and full audit history
+---
 
-## Tech Stack
+## Local Configuration
 
-- **Frontend:** React, Vite, Tailwind CSS v4, React Router DOM, Axios, Lucide React
-- **Backend:** Node.js (ES Modules), Express, Mongoose, JWT, bcryptjs, Multer, Helmet, Express Rate Limit
-- **AI (Optional / Configurable):** Google Gemini Vision API, Sarvam AI (Indian-language STT/TTS/Translation)
-
-## Prerequisites
-
+### Prerequisites
 - Node.js 18+
-- MongoDB (local instance or MongoDB Atlas connection string)
+- MongoDB running locally on port `27017`
 
-## Setup Instructions
+### 1. Environment Variables
+Create `backend/.env` from `backend/.env.example`:
 
-### 1. Backend Setup
-
-```bash
-cd jansuno/backend
-npm install
+```env
+PORT=5000
+MONGO_URI=mongodb://localhost:27017/jansuno
+JWT_SECRET=your_jwt_secret_here
+JWT_EXPIRES_IN=7d
+VISION_API_KEY=
+VISION_API_URL=https://api.groq.com/openai/v1
+VISION_MODEL=qwen/qwen3.8-27b
+SARVAM_API_KEY=
+SARVAM_STT_MODEL=saaras:v3
+SARVAM_TTS_MODEL=bulbul:v1
+MAX_IMAGE_SIZE=5242880
+UPLOAD_DIR=uploads
 ```
 
-Copy `.env.example` to `.env` (a default `.env` is already included for local development) and update `MONGO_URI`, `JWT_SECRET`, and optional AI keys (`VISION_API_KEY`, `SARVAM_API_KEY`).
+> **Note:** `VISION_API_KEY` (Groq) and `SARVAM_API_KEY` (Sarvam AI) are optional. The app remains functional with manual category selection and text/browser fallback.
 
-> **Note:** The app is fully functional even without AI API keys — citizens can select categories manually and use browser speech recognition / text input.
+### 2. Install & Run Locally
 
-### 2. Seed Demo Data
+**Backend (Terminal 1):**
+```bash
+cd backend
+npm install
+npm run dev
+```
+Runs on `http://localhost:5000`.
+
+**Frontend (Terminal 2):**
+```bash
+cd frontend
+npm install
+npm run dev
+```
+Runs on `http://localhost:3000`.
+
+---
+
+## Docker Configuration
+
+The repository includes `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, and `frontend/nginx.conf` (which serves the React build on port `5173` and proxies `/api/` and `/uploads/` to the backend).
+
+### Start with Docker
+From the `jansuno/` root directory:
 
 ```bash
-cd jansuno/backend
+docker compose up -d --build
+```
+
+- **Frontend:** `http://localhost:5173`
+- **Backend API:** `http://localhost:5000`
+- **MongoDB:** `jansuno-mongo` (persisted via `mongo_data` volume)
+
+### Stop Containers
+```bash
+docker compose down
+```
+
+---
+
+## Seeding the Database
+
+Seeding creates the demonstration corporation (**Pune Municipal Corporation**), 12 municipal departments, staff accounts, a demo citizen account, and 5 sample complaints.
+
+### Local Seeding
+```bash
+cd backend
 npm run seed
 ```
 
-### 3. Start Backend Server
-
+### Docker Seeding
 ```bash
-cd jansuno/backend
-npm run dev
+docker exec jansuno-backend npm run seed
 ```
 
-### 4. Frontend Setup & Start
+### Demo Login Credentials
 
-In a separate terminal:
-
-```bash
-cd jansuno/frontend
-npm install
-npm run dev
-```
-
-Open `http://localhost:3000` in your browser.
-
-## Demo Credentials (after running `npm run seed`)
-
-| Role | Phone | Password | Notes |
-| --- | --- | --- | --- |
-| Citizen | `9999999999` | `citizen123` | Has 5 sample complaints |
-| Roads Dept Staff | `9000000001` | `staff123` | Pune Municipal Corporation |
-| Solid Waste Staff | `9000000002` | `staff123` | Pune Municipal Corporation |
-| Other Departments | `9000000003` – `9000000012` | `staff123` | One per department |
+| Role | Phone | Password |
+| --- | --- | --- |
+| Citizen (`Demo Citizen`) | `9999999999` | `citizen123` |
+| Roads Department Staff | `9000000001` | `staff123` |
+| Solid Waste Management Staff | `9000000002` | `staff123` |
+| Other Departments (`03`–`12`) | `9000000003` – `9000000012` | `staff123` |
