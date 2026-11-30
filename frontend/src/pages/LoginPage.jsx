@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Phone, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Phone, Lock, Eye, EyeOff, AlertCircle, Zap } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useLanguage } from '../hooks/useLanguage';
 import LanguageToggle from '../components/LanguageToggle';
@@ -43,6 +43,26 @@ export default function LoginPage() {
     } catch (err) {
       setError(
         err.response?.data?.message || 'Login failed. Please check your credentials.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDemoLogin = async (demoPhone, demoPassword) => {
+    setError('');
+    setPhone(demoPhone);
+    setPassword(demoPassword);
+    setSubmitting(true);
+    try {
+      const loggedInUser = await login(demoPhone, demoPassword);
+      navigate(
+        loggedInUser.role === 'staff' ? '/staff/dashboard' : '/citizen/dashboard',
+        { replace: true }
+      );
+    } catch (err) {
+      setError(
+        err.response?.data?.message || 'Demo login failed. Please ensure the database is seeded.'
       );
     } finally {
       setSubmitting(false);
@@ -132,7 +152,36 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-text-secondary">
+        <div className="mt-5 pt-5 border-t border-border-light space-y-2.5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-text-secondary text-center">
+            Quick Demo Access (For Judges &amp; Evaluators)
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleDemoLogin('9999999999', 'citizen123')}
+              disabled={submitting}
+              className="w-full py-2.5 px-3 bg-primary-light hover:bg-primary text-text-primary font-semibold border border-border rounded-lg transition-colors disabled:opacity-60 cursor-pointer inline-flex items-center justify-center gap-1.5 text-sm"
+            >
+              <Zap className="w-4 h-4 shrink-0" />
+              <span>Demo Citizen</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleDemoLogin('9000000001', 'staff123')}
+              disabled={submitting}
+              className="w-full py-2.5 px-3 bg-background-secondary hover:bg-primary-light text-text-primary font-semibold border border-border rounded-lg transition-colors disabled:opacity-60 cursor-pointer inline-flex items-center justify-center gap-1.5 text-sm"
+            >
+              <Zap className="w-4 h-4 shrink-0" />
+              <span>Demo Staff (Roads)</span>
+            </button>
+          </div>
+          <p className="text-xs text-text-secondary text-center">
+            One-click login &mdash; no need to type phone or password. Citizen: <span className="font-medium text-text-primary">9999999999</span> / <span className="font-medium text-text-primary">citizen123</span> &bull; Staff: <span className="font-medium text-text-primary">9000000001</span> / <span className="font-medium text-text-primary">staff123</span>.
+          </p>
+        </div>
+
+        <p className="mt-5 text-center text-sm text-text-secondary">
           {t('newToJanSuno')}{' '}
           <Link
             to="/register"
