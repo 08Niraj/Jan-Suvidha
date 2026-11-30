@@ -82,7 +82,10 @@ export default function VoiceRecorder({
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || 'audio/webm' });
-        if (blob.size === 0) return;
+        if (blob.size < 1000) {
+          setError('Recording was too short. Please speak clearly for at least 1-2 seconds.');
+          return;
+        }
 
         setProcessingAudio(true);
         try {
@@ -100,7 +103,7 @@ export default function VoiceRecorder({
               } else {
                 setError(
                   res.data?.message ||
-                    'Could not transcribe audio. Please try again or type below.'
+                  'Could not transcribe audio. Please try again or type below.'
                 );
               }
             } catch {
@@ -119,7 +122,7 @@ export default function VoiceRecorder({
       };
 
       mediaRecorderRef.current = recorder;
-      recorder.start();
+      recorder.start(250);
       setIsRecording(true);
     } catch {
       setError('Microphone permission denied or unavailable. Please type your issue below.');
@@ -225,11 +228,10 @@ export default function VoiceRecorder({
         type="button"
         onClick={toggleRecording}
         disabled={disabled || processingAudio}
-        className={`w-full py-3.5 px-4 rounded-xl border border-border font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer ${
-          isRecording
-            ? 'bg-error-light text-red-900'
-            : 'bg-primary hover:bg-primary-dark text-text-primary'
-        } disabled:opacity-60`}
+        className={`w-full py-3.5 px-4 rounded-xl border border-border font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer ${isRecording
+          ? 'bg-error-light text-red-900'
+          : 'bg-primary hover:bg-primary-dark text-text-primary'
+          } disabled:opacity-60`}
       >
         {processingAudio ? (
           <>
