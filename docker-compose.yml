@@ -25,6 +25,9 @@ services:
 
     container_name: jansuno-backend
     restart: unless-stopped
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
 
     environment:
       PORT: 5000
@@ -42,7 +45,7 @@ services:
       UPLOAD_DIR: ${UPLOAD_DIR:-uploads}
 
     ports:
-      - "5000:5000"
+      - "5001:5000"
 
     volumes:
       - jansuno_uploads:/app/uploads
@@ -62,7 +65,7 @@ services:
     restart: unless-stopped
 
     ports:
-      - "3000:80"
+      - "3001:80"
 
     depends_on:
       - backend
