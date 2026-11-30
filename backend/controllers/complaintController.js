@@ -7,17 +7,22 @@ import Corporation from '../models/Corporation.js';
 
 /**
  * Multer configuration for image uploads.
+ * Uses memoryStorage on Vercel (read-only filesystem) and diskStorage locally/Docker.
  */
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, 'uploads/');
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
-    cb(null, uniqueName);
-  },
-});
+const isServerless = Boolean(process.env.VERCEL);
+
+const storage = isServerless
+  ? multer.memoryStorage()
+  : multer.diskStorage({
+      destination: (req, file, cb) => {
+        cb(null, 'uploads/');
+      },
+      filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname);
+        const uniqueName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+        cb(null, uniqueName);
+      },
+    });
 
 const fileFilter = (req, file, cb) => {
   const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -50,7 +55,9 @@ export const uploadImage = [
         });
       }
 
-      const imageUrl = `/uploads/${req.file.filename}`;
+      const imageUrl = req.file.buffer
+        ? `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`
+        : `/uploads/${req.file.filename}`;
 
       res.status(200).json({
         success: true,
