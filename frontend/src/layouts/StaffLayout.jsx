@@ -39,7 +39,7 @@ export default function StaffLayout() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-background border-r border-border-light flex flex-col transition-transform duration-200 ${
+        className={`fixed lg:sticky lg:top-0 lg:h-screen inset-y-0 left-0 z-50 w-64 bg-background border-r border-border-light flex flex-col transition-transform duration-200 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
@@ -123,6 +123,15 @@ export default function StaffLayout() {
                 {user?.name?.charAt(0)?.toUpperCase() || 'S'}
               </span>
             </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium text-text-secondary hover:text-error hover:bg-error-light border border-border-light transition-colors cursor-pointer"
+              title={t('logout')}
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">{t('logout')}</span>
+            </button>
           </div>
         </header>
 
