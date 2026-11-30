@@ -6,6 +6,7 @@ import {
   speechToText,
   textToSpeech,
   statusAssistant,
+  getAiStatus,
 } from '../controllers/aiController.js';
 
 const router = express.Router();
@@ -23,6 +24,7 @@ const aiRateLimiter = rateLimit({
 
 router.use(protect, aiRateLimiter);
 
+router.get('/status', getAiStatus);
 router.post('/analyse-image', analyseImage);
 router.post('/speech-to-text', speechToText);
 router.post('/text-to-speech', textToSpeech);

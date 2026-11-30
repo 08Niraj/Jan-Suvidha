@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -22,6 +22,8 @@ import {
 } from '../../utils/helpers';
 
 const STEP_KEYS = ['stepDescribe', 'stepPhoto', 'stepLocation', 'stepReview'];
+const DEFAULT_DESCRIPTION =
+  'There is an issue about garbage accumulation in this area that needs municipal attention.';
 
 export default function ReportComplaint() {
   const { lang, t } = useLanguage();
@@ -29,10 +31,26 @@ export default function ReportComplaint() {
   const routeLocation = useLocation();
   const prefill = routeLocation.state?.prefill;
   const [step, setStep] = useState(1);
+  const [aiStatus, setAiStatus] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    api
+      .get('/ai/status')
+      .then((res) => {
+        if (active) setAiStatus(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Step 1: Description & auto-detected language
   const [detectedLanguage, setDetectedLanguage] = useState('en-IN');
-  const [description, setDescription] = useState(prefill?.description || '');
+  const [description, setDescription] = useState(
+    prefill?.description || DEFAULT_DESCRIPTION
+  );
 
   // Step 2: Photo
   const [imagePreview, setImagePreview] = useState('');
@@ -181,7 +199,7 @@ export default function ReportComplaint() {
 
   const resetForm = () => {
     setStep(1);
-    setDescription('');
+    setDescription(DEFAULT_DESCRIPTION);
     setImagePreview('');
     setImageFile(null);
     setLocation(null);
@@ -308,6 +326,25 @@ export default function ReportComplaint() {
           );
         })}
       </div>
+
+      {aiStatus && (!aiStatus.visionConfigured || !aiStatus.sarvamConfigured) && (
+        <div className="p-3.5 rounded-xl bg-warning-light border border-border text-amber-950 text-sm flex items-start gap-2.5">
+          <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-semibold">
+              AI API keys are not configured (running in manual fallback mode)
+            </p>
+            <p className="text-xs mt-0.5">
+              {!aiStatus.sarvamConfigured && !aiStatus.visionConfigured
+                ? 'SARVAM_API_KEY and VISION_API_KEY are missing. '
+                : !aiStatus.sarvamConfigured
+                ? 'SARVAM_API_KEY is missing. '
+                : 'VISION_API_KEY is missing. '}
+              You can still report issues using the pre-filled/typed text description and manual category selection.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Step Card */}
       <div className="bg-background border border-border rounded-xl p-5 sm:p-6 space-y-5">

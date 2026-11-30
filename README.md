@@ -58,7 +58,7 @@ Runs on `http://localhost:3000`.
 
 ## Docker Configuration
 
-The repository includes `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, and `frontend/nginx.conf` (which serves the React build on port `5173` and proxies `/api/` and `/uploads/` to the backend).
+The repository includes `docker-compose.yml`, `backend/Dockerfile`, `frontend/Dockerfile`, and `frontend/nginx.conf` (which serves the React build on port `3000` and proxies `/api/` and `/uploads/` to the backend).
 
 ### Start with Docker
 From the `jansuno/` root directory:
@@ -67,7 +67,7 @@ From the `jansuno/` root directory:
 docker compose up -d --build
 ```
 
-- **Frontend:** `http://localhost:5173`
+- **Frontend:** `http://localhost:3000`
 - **Backend API:** `http://localhost:5000`
 - **MongoDB:** `jansuno-mongo` (persisted via `mongo_data` volume)
 

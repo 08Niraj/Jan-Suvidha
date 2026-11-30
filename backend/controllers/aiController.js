@@ -116,3 +116,16 @@ export const statusAssistant = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * @desc    Check whether optional AI API keys are configured
+ * @route   GET /api/ai/status
+ * @access  Private
+ */
+export const getAiStatus = (req, res) => {
+  res.status(200).json({
+    success: true,
+    visionConfigured: Boolean(process.env.VISION_API_KEY),
+    sarvamConfigured: Boolean(process.env.SARVAM_API_KEY),
+  });
+};

@@ -26,13 +26,20 @@ services:
     container_name: jansuno-backend
     restart: unless-stopped
 
-    env_file:
-      - ./backend/.env
-
     environment:
       PORT: 5000
       NODE_ENV: production
       MONGO_URI: mongodb://mongo:27017/jansuno
+      JWT_SECRET: ${JWT_SECRET:-jansuno_docker_jwt_secret}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      VISION_API_KEY: ${VISION_API_KEY:-}
+      VISION_API_URL: ${VISION_API_URL:-https://api.groq.com/openai/v1}
+      VISION_MODEL: ${VISION_MODEL:-qwen/qwen3.8-27b}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v3}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v1}
+      MAX_IMAGE_SIZE: ${MAX_IMAGE_SIZE:-5242880}
+      UPLOAD_DIR: ${UPLOAD_DIR:-uploads}
 
     ports:
       - "5000:5000"
@@ -55,7 +62,7 @@ services:
     restart: unless-stopped
 
     ports:
-      - "5173:80"
+      - "3000:80"
 
     depends_on:
       - backend
