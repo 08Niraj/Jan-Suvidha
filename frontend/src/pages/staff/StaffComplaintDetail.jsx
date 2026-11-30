@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import ComplaintMap from '../../components/ComplaintMap';
 import {
   formatDateTime,
   getCategoryLabel,
@@ -180,22 +181,11 @@ export default function StaffComplaintDetail() {
                 <span>Submitted {formatDateTime(complaint.createdAt)}</span>
               </div>
               {coords && coords.length === 2 && (
-                <div className="flex items-center justify-between gap-2 pt-1">
-                  <div className="flex items-center gap-2 text-text-secondary">
-                    <MapPin className="w-4 h-4" />
-                    <span>
-                      {coords[1].toFixed(5)}, {coords[0].toFixed(5)}
-                    </span>
-                  </div>
-                  <a
-                    href={`https://www.openstreetmap.org/?mlat=${coords[1]}&mlon=${coords[0]}#map=17/${coords[1]}/${coords[0]}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-text-primary underline"
-                  >
-                    <span>Map</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
+                <div className="pt-2">
+                  <ComplaintMap
+                    coordinates={coords}
+                    address={complaint.locationAddress}
+                  />
                 </div>
               )}
             </div>

@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ChevronLeft, ChevronRight, Filter } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Filter, MapPin } from 'lucide-react';
 import api from '../../services/api';
 import { useLanguage } from '../../hooks/useLanguage';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import ComplaintMap from '../../components/ComplaintMap';
 import {
-  CATEGORIES,
   formatDate,
   getCategoryLabel,
   getStatusColor,
@@ -17,12 +17,12 @@ export default function StaffComplaints() {
   const { lang, t } = useLanguage();
   const [complaints, setComplaints] = useState([]);
   const [status, setStatus] = useState('');
-  const [category, setCategory] = useState('');
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [selectedComplaint, setSelectedComplaint] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -32,12 +32,16 @@ export default function StaffComplaints() {
     try {
       const params = { page, limit: 15 };
       if (status) params.status = status;
-      if (category) params.category = category;
       if (fromDate) params.fromDate = fromDate;
       if (toDate) params.toDate = toDate;
 
       const res = await api.get('/department/complaints', { params });
-      setComplaints(res.data.complaints || []);
+      const list = res.data.complaints || [];
+      setComplaints(list);
+      setSelectedComplaint((prev) => {
+        if (prev && list.some((item) => item._id === prev._id)) return prev;
+        return list.find((item) => item.location?.coordinates?.length === 2) || list[0] || null;
+      });
       setPages(res.data.pages || 1);
       setTotal(res.data.total || 0);
     } catch (err) {
@@ -45,7 +49,7 @@ export default function StaffComplaints() {
     } finally {
       setLoading(false);
     }
-  }, [page, status, category, fromDate, toDate]);
+  }, [page, status, fromDate, toDate]);
 
   useEffect(() => {
     fetchComplaints();
@@ -53,7 +57,6 @@ export default function StaffComplaints() {
 
   const resetFilters = () => {
     setStatus('');
-    setCategory('');
     setFromDate('');
     setToDate('');
     setPage(1);
@@ -79,7 +82,7 @@ export default function StaffComplaints() {
           <span>Filters</span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <select
             value={status}
             onChange={(e) => {
@@ -93,22 +96,6 @@ export default function StaffComplaints() {
             <option value="IN_PROCESS">In Process</option>
             <option value="RESOLVED">Resolved</option>
             <option value="REJECTED">Rejected</option>
-          </select>
-
-          <select
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              setPage(1);
-            }}
-            className="px-3 py-2 bg-background border border-border rounded-lg text-sm text-text-primary"
-          >
-            <option value="">All Categories</option>
-            {CATEGORIES.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
           </select>
 
           <input
@@ -160,12 +147,63 @@ export default function StaffComplaints() {
           </p>
         </div>
       ) : (
-        <div className="bg-background border border-border rounded-xl overflow-hidden">
+        <>
+          {selectedComplaint && (
+            <div className="bg-background border border-border rounded-xl p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-semibold text-text-primary">
+                    Issue Location &amp; Photo Preview &mdash; {selectedComplaint.complaintId}
+                  </h2>
+                  <p className="text-xs text-text-secondary">
+                    {truncateText(selectedComplaint.originalDescription, 100) ||
+                      'Select any complaint below to view its map location and photo.'}
+                  </p>
+                </div>
+                <Link
+                  to={`/staff/complaints/${selectedComplaint._id}`}
+                  className="px-3 py-1.5 bg-primary-light hover:bg-primary text-text-primary text-xs font-semibold border border-border rounded-md"
+                >
+                  Open Details
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                <ComplaintMap
+                  coordinates={selectedComplaint.location?.coordinates}
+                  address={selectedComplaint.locationAddress}
+                  heightClass="h-52"
+                />
+
+                {selectedComplaint.imageUrl ? (
+                  <a
+                    href={selectedComplaint.imageUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block"
+                  >
+                    <img
+                      src={selectedComplaint.imageUrl}
+                      alt={`Issue ${selectedComplaint.complaintId}`}
+                      className="w-full h-56 object-cover rounded-lg border border-border"
+                    />
+                  </a>
+                ) : (
+                  <div className="h-56 rounded-lg bg-background-secondary border border-border-light flex items-center justify-center text-xs text-text-secondary">
+                    No photograph attached to this complaint.
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          <div className="bg-background border border-border rounded-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-background-secondary border-b border-border text-xs uppercase text-text-secondary">
                   <th className="py-3 px-4">ID</th>
+                  <th className="py-3 px-4">Photo</th>
                   <th className="py-3 px-4">Citizen</th>
                   <th className="py-3 px-4">Category</th>
                   <th className="py-3 px-4">Description</th>
@@ -178,10 +216,29 @@ export default function StaffComplaints() {
               <tbody className="divide-y divide-border-light">
                 {complaints.map((c) => {
                   const coords = c.location?.coordinates;
+                  const isSelected = selectedComplaint?._id === c._id;
                   return (
-                    <tr key={c._id} className="hover:bg-background-secondary">
+                    <tr
+                      key={c._id}
+                      className={`hover:bg-background-secondary ${
+                        isSelected ? 'bg-primary-light/30' : ''
+                      }`}
+                    >
                       <td className="py-3 px-4 font-semibold text-text-primary whitespace-nowrap">
                         {c.complaintId}
+                      </td>
+                      <td className="py-3 px-4 whitespace-nowrap">
+                        {c.imageUrl ? (
+                          <a href={c.imageUrl} target="_blank" rel="noreferrer">
+                            <img
+                              src={c.imageUrl}
+                              alt={c.complaintId}
+                              className="w-11 h-11 object-cover rounded-md border border-border"
+                            />
+                          </a>
+                        ) : (
+                          <span className="text-xs text-text-secondary">-</span>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-text-primary whitespace-nowrap">
                         {c.citizenId?.name || 'Citizen'}
@@ -193,9 +250,21 @@ export default function StaffComplaints() {
                         {truncateText(c.originalDescription, 60) || '-'}
                       </td>
                       <td className="py-3 px-4 text-text-secondary whitespace-nowrap text-xs">
-                        {coords && coords.length === 2
-                          ? `${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}`
-                          : '-'}
+                        {coords && coords.length === 2 ? (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedComplaint(c)}
+                            className="inline-flex items-center gap-1 text-text-primary underline cursor-pointer"
+                            title="Show on map above"
+                          >
+                            <MapPin className="w-3.5 h-3.5 shrink-0" />
+                            <span>
+                              {coords[1].toFixed(4)}, {coords[0].toFixed(4)}
+                            </span>
+                          </button>
+                        ) : (
+                          '-'
+                        )}
                       </td>
                       <td className="py-3 px-4 text-text-secondary whitespace-nowrap">
                         {formatDate(c.createdAt)}
@@ -251,6 +320,7 @@ export default function StaffComplaints() {
             </div>
           )}
         </div>
+        </>
       )}
     </div>
   );

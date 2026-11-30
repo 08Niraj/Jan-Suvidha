@@ -18,6 +18,7 @@ import StatusAssistant from './pages/citizen/StatusAssistant';
 import StaffDashboard from './pages/staff/StaffDashboard';
 import StaffComplaints from './pages/staff/StaffComplaints';
 import StaffComplaintDetail from './pages/staff/StaffComplaintDetail';
+import StaffProfile from './pages/staff/StaffProfile';
 
 function RootRedirect() {
   const { user, loading } = useAuth();
@@ -62,6 +63,7 @@ export default function App() {
             <Route path="/staff/dashboard" element={<StaffDashboard />} />
             <Route path="/staff/complaints" element={<StaffComplaints />} />
             <Route path="/staff/complaints/:id" element={<StaffComplaintDetail />} />
+            <Route path="/staff/profile" element={<StaffProfile />} />
           </Route>
         </Route>
 

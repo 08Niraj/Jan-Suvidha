@@ -125,7 +125,9 @@ export default function ReportComplaint() {
     const openCameraPattern = /\bopen\s+(the\s+)?camera\b[.!?]*/gi;
     const cleaned = chunk.replace(openCameraPattern, '').trim();
     if (cleaned) {
-      setDescription((prev) => (prev ? `${prev} ${cleaned}` : cleaned));
+      setDescription((prev) =>
+        prev && prev !== DEFAULT_DESCRIPTION ? `${prev} ${cleaned}` : cleaned
+      );
     }
 
     setStep(2);
